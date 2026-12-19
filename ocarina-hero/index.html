@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ocarina Hero — The Legend of Zelda: Ocarina of Time</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css?v=4" />
+</head>
+<body data-theme="gold">
+  <!-- Ambient Background Canvas for Magic Effects (Rain, Fireflies, Embers, etc.) -->
+  <canvas id="ambientCanvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <!-- Top Header Navigation -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="triforce-emblem" aria-hidden="true">
+          <svg viewBox="0 0 64 56" width="36" height="32">
+            <polygon points="32,2 47,28 17,28" class="tri tri-top" />
+            <polygon points="17,28 32,54 2,54" class="tri tri-left" />
+            <polygon points="47,28 62,54 32,54" class="tri tri-right" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">OCARINA HERO</h1>
+          <p class="brand-sub">Ocarina of Time &bull; Simulador Ritmo &amp; Libre</p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher -->
+      <nav class="mode-tabs" role="tablist" aria-label="Modos de juego">
+        <button class="mode-tab active" data-mode="hero" role="tab" aria-selected="true" id="tabHero">
+          <span class="tab-icon">🎵</span> Modo Guitar Hero
+        </button>
+        <button class="mode-tab" data-mode="freeplay" role="tab" aria-selected="false" id="tabFreeplay">
+          <span class="tab-icon">🪈</span> Ocarina Libre
+        </button>
+        <button class="mode-tab" data-mode="songbook" role="tab" aria-selected="false" id="tabSongbook">
+          <span class="tab-icon">📜</span> Libro de Canciones
+        </button>
+      </nav>
+
+      <!-- Global Quick Controls -->
+      <div class="top-actions">
+        <div class="control-pill" title="Esquema de teclado">
+          <label for="keyPresetSelect">Teclado</label>
+          <select id="keyPresetSelect">
+            <option value="asdfg">A S D F G (Guitar Hero)</option>
+            <option value="dfjkl">D F J K L (2 Manos)</option>
+            <option value="n64">Espacio + Flechas (N64)</option>
+          </select>
+        </div>
+        <button id="btnAudioSettings" class="icon-btn" title="Ajustes de Audio y Controles">
+          ⚙️
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="main-layout">
+      <!-- Left Sidebar: Song Selector -->
+      <aside class="song-sidebar" id="songSidebar">
+        <div class="sidebar-header">
+          <h2>Canciones de Hyrule</h2>
+          <span class="song-count">16 pistas</span>
+        </div>
+
+        <div class="sidebar-filter">
+          <button class="filter-chip active" data-filter="all">Todas (16)</button>
+          <button class="filter-chip" data-filter="regular">Normales</button>
+          <button class="filter-chip" data-filter="warp">Warp</button>
+          <button class="filter-chip" data-filter="bonus">Bonus</button>
+        </div>
+
+        <div class="song-list" id="songList" role="listbox" aria-label="Lista de canciones">
+          <!-- Populated dynamically by app.js -->
+        </div>
+      </aside>
+
+      <!-- Center Stage -->
+      <section class="stage-area">
+        <!-- Classic Zelda Musical Staff (Pentagrama) -->
+        <div class="zelda-staff-panel" id="zeldaStaffPanel">
+          <div class="staff-meta">
+            <div class="staff-song-info">
+              <span class="staff-badge" id="staffCategoryBadge">CANCIÓN NORMAL</span>
+              <h3 id="staffSongTitle">Zelda's Lullaby</h3>
+              <span class="staff-subtitle" id="staffSongSub">Nana de Zelda &bull; 3/4 &bull; 88 BPM</span>
+            </div>
+            <div class="staff-pattern" id="staffPattern">
+              <!-- Motif pills populated dynamically -->
+            </div>
+          </div>
+
+          <!-- 4-line OoT Staff visualization -->
+          <div class="staff-lines-wrap" id="staffCanvasWrap">
+            <div class="treble-clef" aria-hidden="true">𝄞</div>
+            <div class="staff-lines">
+              <span class="sline"></span>
+              <span class="sline"></span>
+              <span class="sline"></span>
+              <span class="sline"></span>
+            </div>
+            <div class="staff-notes-track" id="staffNotesTrack">
+              <!-- Live or target note icons -->
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW 1: GUITAR HERO / EASY-RECORDER CINEMATIC STAGE -->
+        <div class="view-pane active" id="viewHero">
+          <!-- Slim Top HUD & Practice Toolbar (keeps instrument + highway huge & uncluttered) -->
+          <div class="hero-top-strip">
+            <div class="strip-stats">
+              <div class="strip-metric">
+                <span class="hud-label">PUNTOS</span>
+                <strong class="mono" id="hudScore">000,000</strong>
+                <small class="strip-best">Récord: <span id="hudBest" class="mono">0</span></small>
+              </div>
+              <div class="strip-metric combo-metric">
+                <span class="hud-label">RACHA</span>
+                <div class="strip-combo-line">
+                  <strong class="mono" id="hudCombo">0</strong>
+                  <span class="multiplier-ring mini-ring" id="multiplierRing"><span id="hudMultiplier">1x</span></span>
+                </div>
+                <div class="streak-dots" id="streakDots" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span><span></span>
+                  <span></span><span></span><span></span><span></span><span></span>
+                </div>
+              </div>
+              <div class="strip-metric">
+                <span class="hud-label">PRECISIÓN</span>
+                <strong class="mono" id="hudAccuracy">100%</strong>
+                <div class="mini-counts">
+                  <span class="c-perf">P:<b id="cntPerf">0</b></span>
+                  <span class="c-great">G:<b id="cntGreat">0</b></span>
+                  <span class="c-good">B:<b id="cntGood">0</b></span>
+                  <span class="c-miss">F:<b id="cntMiss">0</b></span>
+                </div>
+              </div>
+              <div class="strip-metric magic-card" id="magicCard">
+                <div class="magic-header">
+                  <span class="hud-label">TRIFUERZA</span>
+                  <span class="mono" id="hudMagicPct">0%</span>
+                </div>
+                <div class="magic-bar-track">
+                  <div class="magic-bar-fill" id="magicBarFill"></div>
+                </div>
+                <button class="triforce-trigger-btn" id="btnTriforcePower" disabled>✨ 2x <kbd>Shift</kbd></button>
+              </div>
+            </div>
+
+            <div class="strip-controls">
+              <div class="strip-btn-group">
+                <button class="btn-ctrl" id="btnPause" title="Pausar / Reanudar (P / Esc)" disabled>⏸ Pausa</button>
+                <button class="btn-ctrl" id="btnRestart" title="Reiniciar (R)" disabled>↻ Reiniciar</button>
+              </div>
+              <div class="speed-pills" id="sideDiffPills" title="Dificultad">
+                <button class="speed-pill side-diff-btn" data-diff="easy">Fácil</button>
+                <button class="speed-pill side-diff-btn active" data-diff="medium">Medio</button>
+                <button class="speed-pill side-diff-btn" data-diff="hard">Difícil</button>
+              </div>
+              <div class="speed-pills" id="speedPills" title="Velocidad">
+                <button class="speed-pill" data-speed="0.75">0.75x</button>
+                <button class="speed-pill active" data-speed="1">1.0x</button>
+                <button class="speed-pill" data-speed="1.25">1.25x</button>
+              </div>
+              <div class="strip-toggles">
+                <label class="toggle-chip"><input type="checkbox" id="chkBacking" checked /><span>Fondo</span></label>
+                <label class="toggle-chip"><input type="checkbox" id="chkMetronome" /><span>Metro</span></label>
+                <label class="toggle-chip"><input type="checkbox" id="chkAutoPlay" /><span>Demo</span></label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Main Cinematic Stage: Vertical Ocarina (Left) + 3D Highway & Live 5-Note Ticker (Center) -->
+          <div class="easy-stage-wrap">
+            <!-- Left: Vertical Ocarina Visualizer (just like z nueva pantalla.mp4!) -->
+            <div class="vertical-ocarina-dock">
+              <div class="live-pitch mono" id="livePitchReadout">—</div>
+              <div class="ocarina-vertical-wrap" id="heroOcarinaWrap"></div>
+              <div class="key-legend-mini" id="keyLegendMini"></div>
+            </div>
+
+            <!-- Right/Center: Highway + Live 5-Pill Note Ticker -->
+            <div class="highway-stage-col">
+              <div class="highway-container" id="highwayContainer">
+                <canvas id="highwayCanvas"></canvas>
+
+                <!-- Song Progress Bar -->
+                <div class="song-progress-wrap">
+                  <div class="song-progress-fill" id="songProgressFill"></div>
+                </div>
+
+                <!-- Invisible/Subtle Touch Hit Targets aligned over the 5 circular receptors -->
+                <div class="receptor-click-bar" id="receptorClickBar" aria-label="Botones táctiles de ocarina">
+                  <button class="lane-touch-btn" data-lane="0" aria-label="Nota A - Re 4">
+                    <span class="lt-symbol">A</span>
+                    <span class="lt-key" data-keylabel="0">A</span>
+                  </button>
+                  <button class="lane-touch-btn" data-lane="1" aria-label="Nota C-Abajo - Fa 4">
+                    <span class="lt-symbol">▼</span>
+                    <span class="lt-key" data-keylabel="1">S</span>
+                  </button>
+                  <button class="lane-touch-btn" data-lane="2" aria-label="Nota C-Derecha - La 4">
+                    <span class="lt-symbol">▶</span>
+                    <span class="lt-key" data-keylabel="2">D</span>
+                  </button>
+                  <button class="lane-touch-btn" data-lane="3" aria-label="Nota C-Izquierda - Si 4">
+                    <span class="lt-symbol">◀</span>
+                    <span class="lt-key" data-keylabel="3">F</span>
+                  </button>
+                  <button class="lane-touch-btn" data-lane="4" aria-label="Nota C-Arriba - Re 5">
+                    <span class="lt-symbol">▲</span>
+                    <span class="lt-key" data-keylabel="4">G</span>
+                  </button>
+                </div>
+
+                <!-- Pre-Play / Pause Overlay -->
+                <div class="highway-overlay" id="highwayOverlay">
+                  <div class="overlay-card">
+                    <div class="overlay-emblem" id="overlayEmblem">🎵</div>
+                    <h2 id="overlayTitle">Zelda's Lullaby</h2>
+                    <p id="overlayDesc">Presiona las teclas al llegar las perlas luminosas a la barra inferior. Sigue las notas en el carrusel de abajo y la digitación a la izquierda.</p>
+
+                    <div class="overlay-settings-row">
+                      <div class="diff-selector" id="diffSelector">
+                        <button class="diff-btn diff-easy" data-diff="easy">
+                          <span class="diff-name">Fácil</span>
+                          <small class="diff-count mono" id="diffCountEasy">12 notas</small>
+                        </button>
+                        <button class="diff-btn diff-medium active" data-diff="medium">
+                          <span class="diff-name">Medio</span>
+                          <small class="diff-count mono" id="diffCountMedium">28 notas</small>
+                        </button>
+                        <button class="diff-btn diff-hard" data-diff="hard">
+                          <span class="diff-name">Difícil</span>
+                          <small class="diff-count mono" id="diffCountHard">44 notas</small>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="overlay-actions">
+                      <button class="btn-primary btn-glow" id="btnStartSong">
+                        ▶ Tocar Canción
+                      </button>
+                      <button class="btn-secondary" id="btnDemoSong">
+                        🎧 Escuchar Demo (Auto)
+                      </button>
+                    </div>
+                    <p class="overlay-hint" id="overlayKeyHint">Teclas activas: A &bull; S &bull; D &bull; F &bull; G (o 1–5)</p>
+                  </div>
+                </div>
+
+                <!-- Countdown Overlay -->
+                <div class="countdown-banner hidden" id="countdownBanner">3</div>
+
+                <!-- Magic Discovered Toast -->
+                <div class="magic-toast hidden" id="magicToast">
+                  <span class="toast-spark">✦</span>
+                  <span id="magicToastText">¡Has tocado la Nana de Zelda!</span>
+                </div>
+              </div>
+
+              <!-- Signature 5-Pill Live Note Ticker (directly below strikeline, like z nueva pantalla.mp4!) -->
+              <div class="note-ticker-bar" id="noteTickerBar" aria-label="Carrusel de notas en vivo">
+                <div class="ticker-pill side-far" id="tickM2"><span class="tk-note">—</span></div>
+                <div class="ticker-pill side-near" id="tickM1"><span class="tk-note">—</span></div>
+                <div class="ticker-pill center-active" id="tickNow">
+                  <span class="tk-note" id="tickNowPitch">—</span>
+                  <span class="tk-sub" id="tickNowSub">Listo</span>
+                </div>
+                <div class="ticker-pill side-near" id="tickP1"><span class="tk-note">—</span></div>
+                <div class="ticker-pill side-far" id="tickP2"><span class="tk-note">—</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW 2: FREE PLAY (REAL OCARINA + AUTOMATIC SONG RECOGNITION) -->
+        <div class="view-pane" id="viewFreeplay">
+          <div class="freeplay-stage">
+            <div class="freeplay-header">
+              <div>
+                <h2>Modo Ocarina Libre</h2>
+                <p>Toca libremente con tu teclado o haciendo clic en los agujeros. Si tocas la secuencia de cualquiera de las <strong>12 canciones oficiales</strong>, la Ocarina la reconocerá automáticamente.</p>
+              </div>
+              <div class="freeplay-actions">
+                <button class="btn-secondary" id="btnClearBuffer">🧹 Limpiar Pentagrama</button>
+                <button class="btn-primary hidden" id="btnPlayRecognized">✨ Escuchar Reprise</button>
+              </div>
+            </div>
+
+            <!-- Recognition Banner -->
+            <div class="recognition-banner" id="recognitionBanner">
+              <span class="rec-icon">🪈</span>
+              <span id="recognitionText">Toca una secuencia... por ejemplo: <b>◀ ▲ ▶ ◀ ▲ ▶</b> (Nana de Zelda)</span>
+            </div>
+
+            <!-- Large Interactive Ocarina Stage -->
+            <div class="freeplay-ocarina-box">
+              <div class="ocarina-large-wrap" id="freeplayOcarinaWrap"></div>
+
+              <div class="freeplay-note-pads" id="freeplayPads">
+                <button class="note-pad lane-0" data-lane="0">
+                  <span class="pad-icon">A</span>
+                  <span class="pad-note">Re 4 (D4)</span>
+                  <kbd class="pad-key" data-keylabel="0">A</kbd>
+                </button>
+                <button class="note-pad lane-1" data-lane="1">
+                  <span class="pad-icon">▼</span>
+                  <span class="pad-note">Fa 4 (F4)</span>
+                  <kbd class="pad-key" data-keylabel="1">S</kbd>
+                </button>
+                <button class="note-pad lane-2" data-lane="2">
+                  <span class="pad-icon">▶</span>
+                  <span class="pad-note">La 4 (A4)</span>
+                  <kbd class="pad-key" data-keylabel="2">D</kbd>
+                </button>
+                <button class="note-pad lane-3" data-lane="3">
+                  <span class="pad-icon">◀</span>
+                  <span class="pad-note">Si 4 (B4)</span>
+                  <kbd class="pad-key" data-keylabel="3">F</kbd>
+                </button>
+                <button class="note-pad lane-4" data-lane="4">
+                  <span class="pad-icon">▲</span>
+                  <span class="pad-note">Re 5 (D5)</span>
+                  <kbd class="pad-key" data-keylabel="4">G</kbd>
+                </button>
+              </div>
+
+              <!-- Expressive Modifiers (N64 Stick Simulation) -->
+              <div class="expressive-bar">
+                <div class="mod-chip" id="modFlat"><kbd>Ctrl</kbd> Bemol (−1 semitono ♭)</div>
+                <div class="mod-chip" id="modSharp"><kbd>Shift</kbd> Sostenido (+1 semitono ♯)</div>
+                <div class="mod-chip" id="modVibrato"><kbd>V</kbd> Vibrato Expresivo</div>
+              </div>
+            </div>
+
+            <!-- Quick Cheat Sheet of all 12 Codes -->
+            <div class="cheatsheet-grid" id="freeplayCheatSheet">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW 3: SONGBOOK & RESEARCH GUIDE -->
+        <div class="view-pane" id="viewSongbook">
+          <div class="songbook-stage">
+            <div class="songbook-intro">
+              <h2>Libro de Canciones e Investigación Acústica</h2>
+              <p>Las 12 melodías originales compuestas por <strong>Koji Kondo</strong> para <em>The Legend of Zelda: Ocarina of Time (N64)</em> utilizan exactamente 5 notas base (<span class="mono">D4, F4, A4, B4, D5</span>) en una ocarina de cerámica tipo resonador de Helmholtz. Haz clic en <strong>Escuchar</strong> para oír el motivo sintetizado o en <strong>Jugar</strong> para abrirla en el modo Guitar Hero.</p>
+            </div>
+            <div class="songbook-cards" id="songbookCards">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Results Modal -->
+  <div class="modal-backdrop hidden" id="resultsModal" role="dialog" aria-modal="true" aria-labelledby="resSongTitle">
+    <div class="modal-card results-card">
+      <div class="rank-badge" id="resRank">S</div>
+      <span class="res-label">¡CANCIÓN COMPLETADA!</span>
+      <h2 id="resSongTitle">Zelda's Lullaby</h2>
+      <p class="res-sub" id="resDifficultyText">Héroe del Tiempo &bull; 1.0x</p>
+
+      <div class="res-stats-grid">
+        <div class="res-stat">
+          <span>Puntuación</span>
+          <strong class="mono" id="resScore">0</strong>
+        </div>
+        <div class="res-stat">
+          <span>Precisión</span>
+          <strong class="mono" id="resAccuracy">100%</strong>
+        </div>
+        <div class="res-stat">
+          <span>Racha Máxima</span>
+          <strong class="mono" id="resMaxCombo">0</strong>
+        </div>
+        <div class="res-stat">
+          <span>Nuevo Récord</span>
+          <strong class="mono" id="resBestTag">—</strong>
+        </div>
+      </div>
+
+      <div class="res-breakdown">
+        <div class="rb-item c-perf"><span>Perfecto</span><b id="resPerf">0</b></div>
+        <div class="rb-item c-great"><span>Genial</span><b id="resGreat">0</b></div>
+        <div class="rb-item c-good"><span>Bien</span><b id="resGood">0</b></div>
+        <div class="rb-item c-miss"><span>Fallos</span><b id="resMiss">0</b></div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-primary btn-glow" id="btnResReplay">↻ Repetir</button>
+        <button class="btn-secondary" id="btnResNext">Siguiente Canción →</button>
+        <button class="btn-ghost" id="btnResClose">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card settings-card">
+      <div class="modal-header">
+        <h2 id="settingsTitle">Ajustes de Audio y Ocarina</h2>
+        <button class="close-x" id="btnCloseSettings" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="settings-body">
+        <div class="setting-slider">
+          <div class="slider-top">
+            <label for="rngOcarinaVol">Volumen de Ocarina</label>
+            <span class="mono" id="valOcarinaVol">80%</span>
+          </div>
+          <input type="range" id="rngOcarinaVol" min="0" max="100" value="80" />
+        </div>
+
+        <div class="setting-slider">
+          <div class="slider-top">
+            <label for="rngBackingVol">Volumen de Acompañamiento</label>
+            <span class="mono" id="valBackingVol">55%</span>
+          </div>
+          <input type="range" id="rngBackingVol" min="0" max="100" value="55" />
+        </div>
+
+        <div class="setting-slider">
+          <div class="slider-top">
+            <label for="rngReverb">Reverberación (Templo del Tiempo)</label>
+            <span class="mono" id="valReverb">35%</span>
+          </div>
+          <input type="range" id="rngReverb" min="0" max="100" value="35" />
+        </div>
+
+        <div class="setting-slider">
+          <div class="slider-top">
+            <label for="rngBreath">Aire / Soplo de Cerámica</label>
+            <span class="mono" id="valBreath">45%</span>
+          </div>
+          <input type="range" id="rngBreath" min="0" max="100" value="45" />
+        </div>
+
+        <div class="controls-help-box">
+          <h3>Atajos de Teclado</h3>
+          <ul>
+            <li><b>A / S / D / F / G</b> (o <b>1–5</b>): Tocar las 5 notas de la Ocarina</li>
+            <li><b>Shift / Enter</b>: Activar Poder Trifuerza (2x) en Guitar Hero</li>
+            <li><b>P / Esc</b>: Pausar o reanudar canción</li>
+            <li><b>R</b>: Reiniciar canción rápidamente</li>
+            <li><b>En Modo Libre</b>: <b>Shift</b> (+1 semitono ♯), <b>Ctrl</b> (−1 semitono ♭), <b>V</b> (Vibrato)</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-primary" id="btnDoneSettings">Guardar y Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts (works seamlessly via both localhost and direct file://) -->
+  <script src="js/songs.js?v=3"></script>
+  <script src="js/audio.js?v=3"></script>
+  <script src="js/highway.js?v=3"></script>
+  <script src="js/app.js?v=3"></script>
+</body>
+</html>
